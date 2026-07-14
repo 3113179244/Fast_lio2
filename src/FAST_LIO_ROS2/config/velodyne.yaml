@@ -1,0 +1,47 @@
+/**:
+    ros__parameters:
+        feature_extract_enable: false      # 是否启用点云特征提取。FAST-LIO2 默认直接处理原始点云，因此通常设为 false。
+        point_filter_num: 4                # 空间点降采样倍率。例如设为 4，表示每 4 个点只取 1 个点，用于初步减少计算量。
+        max_iteration: 10                   # 卡尔曼滤波（IKFoM）在每一帧点云处理时的最大迭代优化次数。
+        filter_size_surf: 0.1              # 当前帧点云下采样的体素滤波网格大小（单位：米）。值越小点云越密，建图越精细但更耗算力。
+        filter_size_map: 0.1               # 增量式全局地图（ikd-Tree）的体素滤波网格大小（单位：米）。
+        cube_side_length: 1000.0           # 局部地图（Local Map）的边界立方体边长（单位：米）。用于限制内存占用。
+        use_sim_time: true                 # 是否使用仿真时间。在 Gazebo 仿真环境中必须为 true，否则 TF 时间戳会错乱。
+        runtime_pos_log_enable: false      # 是否在运行期间将位姿数据和耗时记录到 txt 日志文件中。
+        map_file_path: "/home/wzj/stereo_vins_car_sim/test.pcd"        # 最终点云地图（PCD文件）保存的路径和文件名。
+
+        common:
+            lid_topic:  "/scan"            # 订阅的激光雷达点云数据 ROS 话题名。
+            imu_topic:  "/imu0"            # 订阅的 IMU 数据 ROS 话题名。
+            time_sync_en: false            # 是否开启强制硬件时间同步模式。仅在完全无法使用外部时间同步机制时开启。
+            time_offset_lidar_to_imu: 0.0  # 雷达到 IMU 的时间戳偏移量（单位：秒）。用于软件层面的时间对齐。在仿真中绝对理想，所以填 0.0。
+
+        preprocess:
+            lidar_type: 2                # 激光雷达类型。1: Livox (固态), 2: Velodyne (传统多线机械), 3: Ouster。
+            scan_line: 16                # 雷达的线数（例如 16线、32线、64线）。
+            scan_rate: 10                # 雷达的扫描频率（Hz），即每秒扫几圈。主要供 Velodyne 类型雷达使用。
+            timestamp_unit: 0            # PointCloud2 消息中时间戳字段的单位。0: 秒, 1: 毫秒, 2: 微秒, 3: 纳秒。
+            blind: 0.6                   # 雷达盲区半径（单位：米）。距离雷达小于 0.6 米的点云将被强制滤除，防止扫到车体自身。
+
+        mapping:
+            acc_cov: 0.1                 # IMU 加速度计的测量噪声协方差（用于卡尔曼滤波信任度评估）。
+            gyr_cov: 0.1                 # IMU 陀螺仪的测量噪声协方差。
+            b_acc_cov: 0.0001            # IMU 加速度计零偏（Bias）的随机游走噪声协方差。
+            b_gyr_cov: 0.0001            # IMU 陀螺仪零偏（Bias）的随机游走噪声协方差。
+            fov_degree: 360.0         # 雷达的水平视场角（单位：度）。Velodyne 是 360 度环视扫描。
+            det_range: 30.0         # 雷达的最大有效探测距离（单位：米）。超过 100 米的点云将被丢弃，不参与建图。
+            extrinsic_est_en:  false      # 是否开启雷达与 IMU 之间外参的“在线自动估计”。通常设为 false，直接使用下方填写的固定外参。
+            extrinsic_T: [ -0.38, 0.0, -0.02 ] # 雷达坐标系相对于 IMU 坐标系的 平移向量 [X, Y, Z]（单位：米）。
+            extrinsic_R: [ 1., 0., 0.,       # 雷达坐标系相对于 IMU 坐标系的 旋转矩阵（3x3，按行排列）。
+                        0., 1., 0.,          # 当前为单位阵，表示两者坐标轴方向完全一致，没有旋转偏差。
+                        0., 0., 1.]
+
+        publish:
+            path_en:  true               # 是否发布小车的历史运动轨迹话题（/path）。设为 true 可在 RViz 中看到绿色的行驶路线。
+            scan_publish_en:  true       # 总控开关：是否允许发布点云。如果为 false，下面两项都会失效。
+            dense_publish_en: true       # 设为 true 发布稠密的全局坐标系点云（/cloud_registered）；设为 false 会强行降低输出点数以节省显示资源。
+            scan_bodyframe_pub_en: true  # 是否发布以 IMU/车体 为中心的局部坐标系点云（/cloud_registered_body），常用于后续的避障导航。
+
+        pcd_save:
+            pcd_save_en: true            # 程序结束时（Ctrl+C）是否保存 .pcd 地图文件。
+            interval: -1                 # 每个 PCD 文件保存几帧雷达数据。设为 -1 表示把整个建图过程的所有帧汇总，存入唯一的一个大 PCD 文件中。
